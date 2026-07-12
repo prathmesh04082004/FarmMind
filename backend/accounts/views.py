@@ -1,3 +1,6 @@
+import requests
+from decouple import config
+
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from rest_framework import status
@@ -78,3 +81,34 @@ def update_profile(request):
         )
 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def weather(request):
+
+    api_key = config("WEATHER_API_KEY")
+
+    profile = FarmerProfile.objects.get(user=request.user)
+    city = profile.village
+
+    url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={api_key}&units=metric"
+
+    response = requests.get(url)
+
+    data = response.json()
+    
+
+    weather_data = {
+            "city": data["name"],
+            "temperature": data["main"]["temp"],
+            "humidity": data["main"]["humidity"],
+            "weather": data["weather"][0]["description"],
+            "wind_speed": data["wind"]["speed"],
+        }
+
+    print("Weather API Called")
+    print(weather_data)
+
+    return Response(weather_data)
+
+  
